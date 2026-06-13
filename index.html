@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake & Ladders</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      text-align: center;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+
+    .main {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* BOARD */
+    #board-wrap {
+      position: relative;
+    }
+
+    canvas#board {
+      display: block;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    /* PANEL */
+    .panel {
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .players-box {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #0f3460;
+      font-size: 0.95rem;
+    }
+    .player-row:last-child { border-bottom: none; }
+
+    .player-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid #fff4;
+      flex-shrink: 0;
+    }
+
+    .player-name { flex: 1; font-weight: 600; }
+    .player-pos  { font-size: 0.8rem; color: #aaa; }
+    .active-tag  {
+      font-size: 0.7rem;
+      background: #f7971e;
+      color: #000;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-weight: 700;
+    }
+
+    .dice-box {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    #dice-face {
+      font-size: 5rem;
+      line-height: 1;
+      margin-bottom: 10px;
+      transition: transform 0.2s;
+    }
+    #dice-face.rolling { animation: spin 0.4s ease; }
+    @keyframes spin {
+      0%   { transform: rotate(0deg) scale(1.2); }
+      50%  { transform: rotate(180deg) scale(0.8); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    #roll-btn {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #000;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    #roll-btn:hover:not(:disabled) { opacity: 0.9; transform: scale(1.03); }
+    #roll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .log-box {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 14px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .log-box h3 { font-size: 0.85rem; color: #aaa; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+    #log { font-size: 0.82rem; line-height: 1.7; }
+    #log .entry { padding: 2px 0; border-bottom: 1px solid #0f3460; }
+    #log .entry:last-child { border-bottom: none; }
+    #log .snake  { color: #ff6b6b; }
+    #log .ladder { color: #6bff9e; }
+    #log .win    { color: #ffd200; font-weight: 700; }
+
+    /* SETUP SCREEN */
+    #setup-screen {
+      position: fixed; inset: 0;
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    #setup-screen h2 {
+      font-size: 1.6rem;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .setup-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .setup-row label { width: 100px; font-size: 0.95rem; }
+
+    .setup-row input {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      color: #eee;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      width: 160px;
+    }
+
+    .setup-row select {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      color: #eee;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    #start-btn {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #000;
+      border: none;
+      padding: 14px 40px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    #start-btn:hover { opacity: 0.9; }
+
+    /* WIN OVERLAY */
+    #win-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+      text-align: center;
+    }
+    #win-overlay.show { display: flex; }
+
+    #win-msg {
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #play-again-btn {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #000;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #play-again-btn:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <h2>🐍 Snake & Ladders 🪜</h2>
+  <div class="setup-row">
+    <label>Players</label>
+    <select id="num-players">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+    </select>
+  </div>
+  <div id="name-inputs"></div>
+  <button id="start-btn">Start Game</button>
+</div>
+
+<!-- WIN OVERLAY -->
+<div id="win-overlay">
+  <div id="win-msg"></div>
+  <button id="play-again-btn">Play Again</button>
+</div>
+
+<h1>🐍 Snake &amp; Ladders 🪜</h1>
+
+<div class="main">
+  <div id="board-wrap">
+    <canvas id="board" width="520" height="520"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="players-box" id="players-box"></div>
+
+    <div class="dice-box">
+      <div id="dice-face">⚀</div>
+      <button id="roll-btn">Roll Dice</button>
+    </div>
+
+    <div class="log-box">
+      <h3>Game Log</h3>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const SNAKES = {
+  99: 7,  95: 13, 92: 25, 87: 24, 62: 19,
+  54: 34, 64: 60, 46: 5,  17: 4
+};
+
+const LADDERS = {
+  4: 56,  9: 31,  20: 38, 28: 84,
+  40: 59, 51: 67, 63: 81, 71: 91
+};
+
+const PLAYER_COLORS = ['#e74c3c','#3498db','#2ecc71','#f39c12'];
+const DICE_FACES    = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+const CELL_SIZE     = 52;
+const GRID          = 10;
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let players = [];
+let current = 0;
+let rolling  = false;
+
+// ─── SETUP UI ─────────────────────────────────────────────────────────────────
+const numSel    = document.getElementById('num-players');
+const nameWrap  = document.getElementById('name-inputs');
+const defaultNames = ['Player 1','Player 2','Player 3','Player 4'];
+
+function buildNameInputs() {
+  const n = parseInt(numSel.value);
+  nameWrap.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.className = 'setup-row';
+    row.innerHTML = `
+      <label style="display:flex;align-items:center;gap:8px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:${PLAYER_COLORS[i]};display:inline-block;"></span>
+        Name ${i+1}
+      </label>
+      <input type="text" value="${defaultNames[i]}" maxlength="16" />
+    `;
+    nameWrap.appendChild(row);
+  }
+}
+numSel.addEventListener('change', buildNameInputs);
+buildNameInputs();
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  const inputs = nameWrap.querySelectorAll('input');
+  players = Array.from(inputs).map((inp, i) => ({
+    name:  inp.value.trim() || `Player ${i+1}`,
+    pos:   0,
+    color: PLAYER_COLORS[i]
+  }));
+  current = 0;
+  rolling = false;
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('log').innerHTML = '';
+  renderPanel();
+  drawBoard();
+});
+
+document.getElementById('play-again-btn').addEventListener('click', () => {
+  document.getElementById('win-overlay').classList.remove('show');
+  document.getElementById('setup-screen').style.display = 'flex';
+  buildNameInputs();
+});
+
+// ─── BOARD DRAWING ────────────────────────────────────────────────────────────
+const canvas = document.getElementById('board');
+const ctx    = canvas.getContext('2d');
+
+function cellXY(cellNum) {
+  // cell 1 = bottom-left, cell 100 = top-left (zigzag)
+  const idx  = cellNum - 1;
+  const row  = Math.floor(idx / GRID);          // 0 = bottom
+  const col  = (row % 2 === 0) ? (idx % GRID) : (GRID - 1 - idx % GRID);
+  const x    = col * CELL_SIZE;
+  const y    = (GRID - 1 - row) * CELL_SIZE;
+  return { x, y };
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // cells
+  for (let n = 1; n <= 100; n++) {
+    const { x, y } = cellXY(n);
+    const idx = n - 1;
+    const row = Math.floor(idx / GRID);
+    const col = idx % GRID;
+    const light = (row + col) % 2 === 0;
+    ctx.fillStyle = light ? '#16213e' : '#0f3460';
+    ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+
+    // cell number
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText(n, x + 3, y + 11);
+  }
+
+  // grid lines
+  ctx.strokeStyle = '#0a2040';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= GRID; i++) {
+    ctx.beginPath(); ctx.moveTo(i*CELL_SIZE,0); ctx.lineTo(i*CELL_SIZE,520); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i*CELL_SIZE); ctx.lineTo(520,i*CELL_SIZE); ctx.stroke();
+  }
+
+  // LADDERS
+  for (const [from, to] of Object.entries(LADDERS)) {
+    drawLadder(parseInt(from), parseInt(to));
+  }
+
+  // SNAKES
+  for (const [from, to] of Object.entries(SNAKES)) {
+    drawSnake(parseInt(from), parseInt(to));
+  }
+
+  // PLAYERS
+  drawPlayers();
+}
+
+function midCell(n) {
+  const { x, y } = cellXY(n);
+  return { x: x + CELL_SIZE/2, y: y + CELL_SIZE/2 };
+}
+
+function drawLadder(from, to) {
+  const a = midCell(from), b = midCell(to);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  const ox = (-dy/len) * 6, oy = (dx/len) * 6;
+
+  // rails
+  ctx.strokeStyle = '#6bff9e';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  [[a.x+ox, a.y+oy, b.x+ox, b.y+oy],
+   [a.x-ox, a.y-oy, b.x-ox, b.y-oy]].forEach(([x1,y1,x2,y2]) => {
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+
+  // rungs
+  const rungs = Math.max(3, Math.floor(len / 22));
+  ctx.strokeStyle = '#2ecc71';
+  ctx.lineWidth = 2;
+  for (let i = 1; i < rungs; i++) {
+    const t = i / rungs;
+    const cx = a.x + dx*t, cy = a.y + dy*t;
+    ctx.beginPath();
+    ctx.moveTo(cx+ox, cy+oy); ctx.lineTo(cx-ox, cy-oy);
+    ctx.stroke();
+  }
+
+  // icons
+  ctx.font = '16px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🪜', a.x, a.y + 6);
+  ctx.fillText('⬆️', b.x, b.y + 6);
+}
+
+function drawSnake(from, to) {
+  const a = midCell(from), b = midCell(to);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.sqrt(dx*dx + dy*dy);
+
+  ctx.strokeStyle = '#ff6b6b';
+  ctx.lineWidth = 4;
+  ctx.lineCap  = 'round';
+  ctx.setLineDash([]);
+
+  // bezier snake body
+  const segments = 6;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  for (let i = 0; i < segments; i++) {
+    const t0 = i / segments, t1 = (i+1) / segments;
+    const p0x = a.x + dx*t0, p0y = a.y + dy*t0;
+    const p1x = a.x + dx*t1, p1y = a.y + dy*t1;
+    const perp = ((i%2)*2-1) * 14;
+    const nx = -dy/len, ny = dx/len;
+    const cpx = (p0x+p1x)/2 + nx*perp, cpy = (p0y+p1y)/2 + ny*perp;
+    ctx.quadraticCurveTo(cpx, cpy, p1x, p1y);
+  }
+  ctx.stroke();
+
+  ctx.font = '18px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🐍', a.x, a.y + 6);
+  ctx.fillText('💀', b.x, b.y + 6);
+}
+
+function drawPlayers() {
+  if (!players.length) return;
+
+  // group by position
+  const groups = {};
+  players.forEach((p, i) => {
+    if (!groups[p.pos]) groups[p.pos] = [];
+    groups[p.pos].push(i);
+  });
+
+  for (const [pos, idxs] of Object.entries(groups)) {
+    const p = parseInt(pos);
+    const { x, y } = p === 0 ? { x: -100, y: -100 } : cellXY(p);
+    const total = idxs.length;
+    idxs.forEach((pi, offset) => {
+      const ox = (offset - (total-1)/2) * 13;
+      const cx = x + CELL_SIZE/2 + ox;
+      const cy = y + CELL_SIZE/2 + 4;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI*2);
+      ctx.fillStyle = players[pi].color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // current player ring
+      if (pi === current) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI*2);
+        ctx.strokeStyle = '#ffd200';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+  }
+}
+
+// ─── PANEL ────────────────────────────────────────────────────────────────────
+function renderPanel() {
+  const box = document.getElementById('players-box');
+  box.innerHTML = players.map((p, i) => `
+    <div class="player-row">
+      <div class="player-dot" style="background:${p.color}"></div>
+      <div class="player-name">${p.name}</div>
+      <div class="player-pos">sq. ${p.pos}</div>
+      ${i === current ? '<span class="active-tag">TURN</span>' : ''}
+    </div>
+  `).join('');
+}
+
+// ─── DICE ─────────────────────────────────────────────────────────────────────
+const rollBtn  = document.getElementById('roll-btn');
+const diceFace = document.getElementById('dice-face');
+
+rollBtn.addEventListener('click', () => {
+  if (rolling) return;
+  rolling = true;
+  rollBtn.disabled = true;
+
+  let ticks = 0;
+  const interval = setInterval(() => {
+    diceFace.textContent = DICE_FACES[Math.floor(Math.random()*6)];
+    ticks++;
+    if (ticks >= 8) {
+      clearInterval(interval);
+      const roll = Math.floor(Math.random()*6)+1;
+      diceFace.textContent = DICE_FACES[roll-1];
+      diceFace.classList.add('rolling');
+      setTimeout(() => diceFace.classList.remove('rolling'), 400);
+      movePlayer(roll);
+    }
+  }, 60);
+});
+
+// ─── MOVEMENT ─────────────────────────────────────────────────────────────────
+function addLog(html) {
+  const log = document.getElementById('log');
+  const el  = document.createElement('div');
+  el.className = 'entry';
+  el.innerHTML = html;
+  log.prepend(el);
+}
+
+function movePlayer(roll) {
+  const p   = players[current];
+  const old = p.pos;
+  let   np  = old + roll;
+
+  let msg = `<b style="color:${p.color}">${p.name}</b> rolled <b>${roll}</b>`;
+
+  if (np > 100) {
+    msg += ` — needs exact roll to win, stays at ${old}`;
+    np = old;
+    addLog(msg);
+    endTurn();
+    return;
+  }
+
+  p.pos = np;
+  msg  += ` → sq. ${np}`;
+
+  if (SNAKES[np]) {
+    const sl = SNAKES[np];
+    msg   += ` <span class="snake">🐍 Snake! Slides down to ${sl}</span>`;
+    p.pos  = sl;
+  } else if (LADDERS[np]) {
+    const ll = LADDERS[np];
+    msg   += ` <span class="ladder">🪜 Ladder! Climbs up to ${ll}</span>`;
+    p.pos  = ll;
+  }
+
+  addLog(msg);
+  drawBoard();
+  renderPanel();
+
+  if (p.pos === 100) {
+    addLog(`<span class="win">🎉 ${p.name} wins!</span>`);
+    setTimeout(() => showWin(p), 600);
+    rolling = false;
+    return;
+  }
+
+  endTurn();
+}
+
+function endTurn() {
+  current = (current + 1) % players.length;
+  renderPanel();
+  drawBoard();
+  rolling = false;
+  rollBtn.disabled = false;
+}
+
+function showWin(p) {
+  document.getElementById('win-msg').textContent = `🎉 ${p.name} Wins! 🎉`;
+  document.getElementById('win-overlay').classList.add('show');
+}
+</script>
+</body>
+</html>
